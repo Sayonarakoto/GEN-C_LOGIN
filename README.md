@@ -96,7 +96,8 @@ VITE_USE_VERCEL_BLOB=false
 FRONTEND_URL=http://localhost:5173
 ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 
-# Optional: required for email delivery and password-reset emails.
+# Required for email delivery and password-reset emails. For Gmail, use an
+# App Password (not your regular account password); set it without spaces.
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=
@@ -155,7 +156,7 @@ Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
 
 - Build the frontend with `npm run build`; the static output is written to `dist/`.
 - The frontend can be hosted on a static hosting provider. Set `VITE_API_BASE_URL` to the public backend URL when building.
-- Run the backend on a Node.js host and configure `MONGO_URI`, JWT secrets, `PORT`, and any email or storage settings in the host's environment settings.
+- Run the backend on a Node.js host and configure `MONGO_URI`, JWT secrets, `PORT`, and any email or storage settings in the host's environment settings. For Render, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and (optionally) `DEFAULT_FROM_EMAIL` to the backend service's Environment settings; `.env.production` is not loaded by the backend.
 - Set `ALLOWED_ORIGINS` on the backend to the deployed frontend origin(s).
 - `npm run deploy` publishes the frontend using the repository's `gh-pages` script. Confirm the Vite `base` setting matches the selected hosting path before deploying to a project subpath.
 

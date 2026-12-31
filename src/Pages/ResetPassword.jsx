@@ -2,13 +2,18 @@ import React, { useState, useEffect, useCallback } from "react";
 import api from '../api/client';
 import { Form, Button, Alert, Spinner, InputGroup, Badge } from 'react-bootstrap';
 
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import useToastService from '../hooks/useToastService';
 import '../Pages/Auth.css';
 
 function ResetPassword() {
   const { token } = useParams(); // The OTP travels in the reset link
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedRole = searchParams.get('role');
+  const forgotPasswordPath = requestedRole
+    ? `/forgot-password?role=${encodeURIComponent(requestedRole)}`
+    : '/forgot-password';
   const toast = useToastService();
 
   const [otpStatus, setOtpStatus] = useState('checking'); // checking | valid | invalid
@@ -111,7 +116,7 @@ function ResetPassword() {
         {otpStatus === 'invalid' && (
           <>
             <Alert variant="danger" className="mb-3">{linkMessage}</Alert>
-            <Button variant="primary" className="w-100" size="lg" onClick={() => navigate('/forgot-password')}>
+            <Button variant="primary" className="w-100" size="lg" onClick={() => navigate(forgotPasswordPath)}>
               Request a new code
             </Button>
           </>

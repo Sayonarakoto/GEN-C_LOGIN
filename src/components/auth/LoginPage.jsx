@@ -90,7 +90,12 @@ const LoginPage = ({ config }) => {
 
       {config.showForgotLink !== false && (
         <div className="form-helpers">
-          <Link to="/forgot-password" className="forgot-link">Forgot Password?</Link>
+          <Link
+            to={`/forgot-password?role=${encodeURIComponent(config.role)}`}
+            className="forgot-link"
+          >
+            Forgot Password?
+          </Link>
         </div>
       )}
 

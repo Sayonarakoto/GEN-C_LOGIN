@@ -120,7 +120,7 @@ const LibrarianLogin = () => {
                 />
                 <label htmlFor="rememberMe">Remember me</label>
               </div>
-              <Link to="/forgot-password" className="forgot-password" id="forgotPasswordLink">Forgot Password?</Link>
+              <Link to="/forgot-password?role=librarian" className="forgot-password" id="forgotPasswordLink">Forgot Password?</Link>
             </div>
 
             <button type="submit" className="login-button" id="loginButton" disabled={loading}>

@@ -192,15 +192,7 @@ exports.forgotPassword = async (req, res) => {
             await sendResetOtpEmail(account.user.email, otp, resetUrl);
         } catch (emailError) {
             // Never surface mail failures (and never leak whether the account exists)
-            console.error('[mailer] Password reset email delivery failed:', {
-                code: emailError?.code || 'UNKNOWN',
-                ...(Number.isInteger(emailError?.responseCode)
-                    ? { responseCode: emailError.responseCode }
-                    : {}),
-                ...(typeof emailError?.command === 'string'
-                    ? { command: emailError.command }
-                    : {}),
-            });
+            logger.error(`Password reset email failed for ${account.user.email}:`, emailError.message);
         }
 
         const devOnly =

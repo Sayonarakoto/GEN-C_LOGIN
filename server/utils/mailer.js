@@ -44,6 +44,12 @@ async function buildTemplate(otp, resetUrl) {
  * Throws on transport failure - callers decide how to surface it.
  */
 async function sendResetOtpEmail(to, otp, resetUrl) {
+  if (!smtpUser || !smtpPass) {
+    const error = new Error('SMTP_USER and SMTP_PASS must be configured to send email.');
+    error.code = 'SMTP_CONFIG_MISSING';
+    throw error;
+  }
+
   const html = await buildTemplate(otp, resetUrl);
 
   const info = await transporter.sendMail({

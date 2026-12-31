@@ -16,6 +16,7 @@ const adminConfig = {
     { name: 'identifier', label: 'Admin ID', placeholder: 'Enter admin ID or email' },
     { name: 'password', label: 'Password', type: 'password' },
   ],
+  showForgotLink: false,
   submitLabel: 'Sign In',
   redirectTo: ROLE_HOME.admin,
   visual: {

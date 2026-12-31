@@ -19,7 +19,6 @@ const ROLE_TARGETS = {
     student: { Model: Student, userModel: 'Student' },
     faculty: { Model: Faculty, userModel: 'Faculty' },
     librarian: { Model: User, userModel: 'User', roleFilter: 'librarian' },
-    admin: { Model: User, userModel: 'User', roleFilter: 'admin' },
 };
 
 // How to load + re-hash a saved OTP row, keyed by the row's userModel.
@@ -65,7 +64,7 @@ async function findAccountByEmail(email, role) {
     if (student) hits.push({ user: student, Model: Student, userModel: 'Student' });
     const faculty = await Faculty.findOne(query);
     if (faculty) hits.push({ user: faculty, Model: Faculty, userModel: 'Faculty' });
-    const staff = await User.findOne(query);
+    const staff = await User.findOne({ ...query, role: { $ne: 'admin' } });
     if (staff) hits.push({ user: staff, Model: User, userModel: 'User' });
 
     if (hits.length > 1) {
@@ -120,6 +119,15 @@ async function checkOtpRow(res, otp) {
         return { failed: true };
     }
 
+    if (row.userModel === 'User') {
+        const user = await User.findById(row.userId).select('role');
+        if (user?.role === 'admin') {
+            await invalidateRow(row);
+            badRequest(res, 'This reset code is invalid or has expired.', 'OTP_INVALID');
+            return { failed: true };
+        }
+    }
+
     return { failed: false, row };
 }
 
@@ -139,6 +147,16 @@ exports.forgotPassword = async (req, res) => {
 
         const role =
             typeof req.body?.role === 'string' ? req.body.role.trim().toLowerCase() : '';
+
+        const genericResponse = {
+            success: true,
+            message: 'If an account with that email exists, a password reset code has been sent.',
+        };
+
+        if (role === 'admin') {
+            return res.status(200).json(genericResponse);
+        }
+
         if (role && !ROLE_TARGETS[role]) {
             return badRequest(res, 'Please choose a valid account type.', 'INVALID_ROLE');
         }
@@ -146,11 +164,6 @@ exports.forgotPassword = async (req, res) => {
         const account = await findAccountByEmail(email, role);
 
         // Always answer the same way so the endpoint cannot be used to probe accounts
-        const genericResponse = {
-            success: true,
-            message: 'If an account with that email exists, a password reset code has been sent.',
-        };
-
         if (!account) {
             return res.status(200).json(genericResponse);
         }
@@ -171,13 +184,23 @@ exports.forgotPassword = async (req, res) => {
         });
 
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-        const resetUrl = `${frontendUrl}/reset-password/${otp}`;
+        const resetRole =
+            account.userModel === 'User' ? account.user.role : account.userModel.toLowerCase();
+        const resetUrl = `${frontendUrl}/reset-password/${otp}?role=${encodeURIComponent(resetRole)}`;
 
         try {
             await sendResetOtpEmail(account.user.email, otp, resetUrl);
         } catch (emailError) {
             // Never surface mail failures (and never leak whether the account exists)
-            logger.error(`Password reset email failed for ${account.user.email}:`, emailError.message);
+            console.error('[mailer] Password reset email delivery failed:', {
+                code: emailError?.code || 'UNKNOWN',
+                ...(Number.isInteger(emailError?.responseCode)
+                    ? { responseCode: emailError.responseCode }
+                    : {}),
+                ...(typeof emailError?.command === 'string'
+                    ? { command: emailError.command }
+                    : {}),
+            });
         }
 
         const devOnly =

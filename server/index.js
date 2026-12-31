@@ -75,14 +75,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// DB connection
-mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/paperlessCampus", {
-  connectTimeoutMS: 5000, // Give up initial connection after 5 seconds
-})
-  .then(() => logger.info("✅ MongoDB connected"))
-  .then(() => settingsService.load()) // Load app settings (env defaults + DB override) into memory
-  .catch(err => logger.error("❌ DB connection error:", err));
-
 // API Routes - Grouped and placed before static file serving
 app.post('/api/upload', requireAuth, upload.single('file'), uploadStudents);
 app.get('/api/students', requireAuth, getAllStudents);
@@ -128,8 +120,23 @@ app.use(errorHandler);
 app.use(notFoundHandler);
 const PORT = process.env.PORT || 3001;
 
-server.listen(PORT, () => {
-  logger.info(`🚀 Server is running on http://localhost:${PORT}`);
-});
+async function startServer() {
+  try {
+    await mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/paperlessCampus", {
+      connectTimeoutMS: 5000,
+    });
+    logger.info("✅ MongoDB connected");
+    await settingsService.load();
+
+    server.listen(PORT, () => {
+      logger.info(`🚀 Server is running on http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    logger.error("❌ Server startup failed:", err);
+    process.exitCode = 1;
+  }
+}
+
+startServer();
 
 server.timeout = 30000; // Set server timeout to 30 seconds

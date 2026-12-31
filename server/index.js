@@ -26,6 +26,7 @@ const { upload, uploadStudents, getAllStudents } = require('./controllers/excelU
 const settingsService = require('./services/settingsService');
 
 const app = express();
+app.set('trust proxy', 1);
 
 const server = require('http').createServer(app);
 const socketManager = require('./socket');
